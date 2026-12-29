@@ -141,6 +141,9 @@ class HIDDescriptor(Descriptor):
         )
         self._usage_page_id = None
         self._usage_id = None
+        if report_descriptor is None:
+            # Reading the report descriptor can fail, e.g. on a keyboard already in use
+            report_descriptor = b""
         i = 0
         while i < len(report_descriptor):
             tag, value = report_descriptor[i : i + 2]
@@ -319,7 +322,7 @@ class ConfigurationDescriptor(Descriptor):
                 == adafruit_usb_host_descriptors.INTERFACE_HID
             ):
                 self._interfaces[interface_index]._hid_descriptor = HIDDescriptor(
-                    descriptor, device, interface_index
+                    descriptor, device, self._interfaces[interface_index].index
                 )
 
             elif (
