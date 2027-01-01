@@ -146,14 +146,23 @@ class HIDDescriptor(Descriptor):
             report_descriptor = b""
         i = 0
         while i < len(report_descriptor):
-            tag, value = report_descriptor[i : i + 2]
-            i += 2
+            prefix = report_descriptor[i]
+            if prefix == 0xFE:  # long item, data size in the next byte
+                i += 3 + (report_descriptor[i + 1] if i + 1 < len(report_descriptor) else 0)
+                continue
+            # short item, the low 2 bits give the data size: 0, 1, 2 or 4 bytes
+            size = (0, 1, 2, 4)[prefix & 0x03]
+            value = int.from_bytes(report_descriptor[i + 1 : i + 1 + size], "little")
+            i += 1 + size
+            tag = prefix & 0xFC
             if (
-                tag == adafruit_usb_host_descriptors.HID_TAG_USAGE_PAGE
+                tag == adafruit_usb_host_descriptors.HID_TAG_USAGE_PAGE & 0xFC
                 and self._usage_page_id is None
             ):
                 self._usage_page_id = value
-            elif tag == adafruit_usb_host_descriptors.HID_TAG_USAGE and self._usage_id is None:
+            elif (
+                tag == adafruit_usb_host_descriptors.HID_TAG_USAGE & 0xFC and self._usage_id is None
+            ):
                 self._usage_id = value
                 break
 
